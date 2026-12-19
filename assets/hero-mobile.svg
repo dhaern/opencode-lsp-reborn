@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="204" viewBox="0 0 360 204" role="img" aria-labelledby="title detail">
+  <title id="title">opencode-lsp-reborn</title>
+  <desc id="detail">Community plugin for OpenCode V2. Six LSP navigation tools and diagnostics after edits.</desc>
+  <defs>
+    <pattern id="ink" width="37" height="31" patternUnits="userSpaceOnUse">
+      <path stroke="#ddd" stroke-opacity=".09" d="M2 5h1M16 1h1M27 7h1M35 2h1M9 10h1M21 16h1M4 22h1M13 26h1M33 25h1M25 30h1"/>
+    </pattern>
+    <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 0H2V2H0Z" fill="#dc1f3a"/>
+    </pattern>
+    <path id="strand" d="M258 51C295 51 290 13 315 13S347 45 381 24"/>
+  </defs>
+  <path fill="#0a0a0a" d="M0 0H360V204H0Z"/>
+  <path fill="url(#ink)" d="M0 0H360V204H0Z"/>
+  <path fill="url(#screen)" opacity=".42" d="M296 0H360V53C337 49 330 7 296 9Z"/>
+  <g fill="none" stroke="#dc1f3a" stroke-width=".85">
+    <use href="#strand" opacity=".45"/>
+    <use href="#strand" transform="translate(-2 3)" opacity=".55"/>
+    <use href="#strand" transform="translate(-4 6)" opacity=".7"/>
+    <use href="#strand" transform="translate(-6 9)"/>
+  </g>
+  <g transform="translate(11 15) scale(1.6)">
+    <g transform="translate(5 3) scale(.08333333)">
+      <path fill="#4b4b4b" d="M180 240H60V120H180V240Z"/>
+      <path fill="#eee" d="M180 60H60V240H180V60ZM240 300H0V0H240V300Z"/>
+    </g>
+    <path fill="#0a0a0a" d="M17 18H27V29H17Z"/>
+    <path fill="#dc1f3a" d="M19 20H27V28H19Z"/>
+    <path fill="#ff5262" d="M19 20H27V22H19Z"/>
+  </g>
+  <!-- The wordmark uses one unit per pixel of the original letter grid. -->
+  <g transform="translate(18 83) scale(3.45)" fill-rule="evenodd">
+    <path fill="#4b4b4b" d="M1 3h2v2H1ZM6 3h2v2H6ZM11 4h3v1h-3ZM16 3h2v3h-2ZM21 3h3v2h-3ZM26 3h2v2h-2ZM31 3h2v2h-2ZM36 4h3v1h-3Z"/>
+    <path fill="#aeaeae" d="M0 1h4v5H0ZM1 2h2v3H1ZM5 1h4v5H6v1H5ZM6 2h2v3H6ZM10 1h4v3h-3v1h3v1h-4ZM11 2h2v1h-2ZM15 1h3v1h-2v4h-1ZM18 2h1v4h-1Z"/>
+    <path fill="#eee" d="M20 1h4v1h-3v3h3v1h-4ZM25 1h4v5h-4ZM26 2h2v3h-2ZM30 1h3V0h1v6h-4ZM31 2h2v3h-2ZM35 1h4v3h-3v1h3v1h-4ZM36 2h2v1h-2Z"/>
+    <path fill="#898989" d="M40 3h4v1h-4ZM60 3h4v1h-4Z"/>
+    <path fill="#4b4b4b" d="M51 2h3v1h-3ZM50 4h3v1h-3ZM56 3h2v2h-2Z"/>
+    <path fill="#eee" d="M45 0h2v5h2v1h-3V1h-1ZM50 1h4v1h-3v1h3v3h-4V5h3V4h-3ZM55 1h4v5h-3v1h-1ZM56 2h2v3h-2Z"/>
+    <path fill="#681525" d="M71 4h3v1h-3ZM76 3h2v2h-2ZM81 3h2v2h-2ZM91 3h2v3h-2Z"/>
+    <path fill="#ff4459" d="M65 1h4v2h-1V2h-2v4h-1ZM70 1h4v3h-3v1h3v1h-4ZM71 2h2v1h-2ZM75 0h1v1h3v5h-4ZM76 2h2v3h-2ZM80 1h4v5h-4ZM81 2h2v3h-2ZM85 1h4v2h-1V2h-2v4h-1ZM90 1h3v1h-2v4h-1ZM93 2h1v4h-1Z"/>
+  </g>
+  <g font-family="'Liberation Mono', 'Courier New', monospace" font-size="18" fill="#c8c8c8">
+    <text x="68" y="35">Community plugin</text>
+    <text x="68" y="57">for OpenCode V2</text>
+    <g font-size="20" fill="#eee">
+      <text x="18" y="147">6 navigation tools</text>
+      <path fill="#ff4459" d="M23 164h3v5h5v3h-5v5h-3v-5h-5v-3h5Z"/>
+      <text x="42" y="177">diagnostics after edits</text>
+    </g>
+  </g>
+</svg>

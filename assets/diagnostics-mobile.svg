@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" width="360" height="370" viewBox="0 0 360 370" role="img" aria-labelledby="title detail">
+  <title id="title">OpenCode V2 example: adding a missing argument</title>
+  <desc id="detail">An edit calls add with one argument. The language server expects two. lsp_definition returns math.ts:4:17. A second edit adds 3 as the second argument.</desc>
+  <style>
+    /* Static by default. Each pane owns a quarter of the same clock. */
+    @media (prefers-reduced-motion: no-preference) {
+      .second { --phase: -7.5s; }
+      .third { --phase: -5s; }
+      .fourth { --phase: -2.5s; }
+      .pane { animation: light 10s ease-in-out var(--phase, 0s) infinite; }
+      .shade { animation: dim 10s ease-in-out var(--phase, 0s) infinite; }
+      .meter { animation: progress 10s linear var(--phase, 0s) infinite; }
+      .mark { animation: draw 10s ease-out infinite; stroke-dasharray: 120; }
+      .insert { animation: insert 10s ease-out infinite; transform-origin: 237px 0; }
+      .argument { animation: type 10s ease-out infinite; }
+    }
+    #still:target * { animation: none; }
+    @keyframes light {
+      0%, 22%, 100% { opacity: 1; }
+      25%, 97% { opacity: 0; }
+    }
+    @keyframes dim {
+      0%, 22%, 100% { opacity: 0; }
+      25%, 97% { opacity: .65; }
+    }
+    @keyframes progress {
+      0%, 100% { stroke-dashoffset: 88; }
+      22%, 96% { stroke-dashoffset: 0; }
+      97% { stroke-dashoffset: 100; }
+    }
+    @keyframes draw {
+      0%, 21% { stroke-dashoffset: 120; }
+      28%, 47% { stroke-dashoffset: 0; opacity: 1; }
+      51%, 71% { stroke-dashoffset: 0; opacity: .4; }
+      75%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes insert {
+      0%, 73%, 100% { transform: scaleX(0); opacity: 0; }
+      78%, 96% { transform: scaleX(1); opacity: 1; }
+    }
+    @keyframes type {
+      0%, 70%, 77%, 100% { opacity: 1; }
+      73%, 75% { opacity: 0; }
+    }
+  </style>
+  <path fill="#0a0a0a" d="M0 0H360V370H0Z"/>
+  <g fill="#55212a">
+    <g class="pane" opacity="0">
+      <path opacity=".72" d="M0 0H360V86H0Z"/>
+      <path fill="#dc1f3a" d="M0 0h4v86H0ZM254 48h10v19h-10Z"/>
+      <path class="meter" stroke="#ff4459" stroke-width="3" pathLength="100" stroke-dasharray="100" d="M4 83.5H360"/>
+    </g>
+    <g class="pane second" opacity="0">
+      <path opacity=".72" d="M0 86H360V190H0Z"/>
+      <path fill="#dc1f3a" d="M0 86h4v104H0ZM176 155h10v19h-10Z"/>
+      <path class="meter" stroke="#ff4459" stroke-width="3" pathLength="100" stroke-dasharray="100" d="M4 187.5H360"/>
+    </g>
+    <g class="pane third" opacity="0">
+      <path opacity=".72" d="M0 190H360V276H0Z"/>
+      <path fill="#dc1f3a" d="M0 190h4v86H0ZM206 238h10v19h-10Z"/>
+      <path fill="#acacac" d="M58 259h144v2H58Z"/>
+      <path class="meter" stroke="#ff4459" stroke-width="3" pathLength="100" stroke-dasharray="100" d="M4 273.5H360"/>
+    </g>
+    <g class="pane fourth" opacity="0">
+      <path opacity=".72" d="M0 276H360V370H0Z"/>
+      <path fill="#dc1f3a" d="M0 276h4v94H0ZM290 324h10v19h-10Z"/>
+      <path class="meter" stroke="#ff4459" stroke-width="3" pathLength="100" stroke-dasharray="100" d="M4 367.5H360"/>
+    </g>
+  </g>
+  <path stroke="#404040" fill="none" d="M.5 .5h359v369H.5ZM0 86.5h360M0 190.5h360M0 276.5h360"/>
+  <path class="insert" fill="#dc1f3a" fill-opacity=".82" d="M237 321h38v26h-38Z"/>
+  <g font-family="'Liberation Mono', 'Courier New', monospace" font-size="18" fill="#eee">
+    <g fill="#a1a1a1">
+      <text x="18" y="32">01</text>
+      <text x="18" y="116">02</text>
+      <text x="18" y="221">03</text>
+      <text x="18" y="307">04</text>
+    </g>
+    <g font-weight="bold">
+      <text x="58" y="32">edit</text>
+      <text x="58" y="116" fill="#ff7c8a">LSP error</text>
+      <text x="58" y="221">lsp_definition</text>
+      <text x="58" y="307">edit</text>
+    </g>
+    <g fill="#acacac">
+      <text x="118" y="32">example.ts</text>
+      <text x="118" y="307">example.ts</text>
+    </g>
+    <g font-size="20">
+      <text x="58" y="64"><tspan fill="#bababa">const</tspan> n = add(7)</text>
+      <text x="58" y="254">math.ts<tspan fill="#c8c8c8">:4:17</tspan></text>
+      <text x="58" y="340"><tspan fill="#bababa">const</tspan> n = add(7<tspan class="argument">, 3)</tspan></text>
+    </g>
+    <g font-size="19">
+      <text x="58" y="146">Expected 2 arguments,</text>
+      <text x="58" y="171">but got 1.</text>
+    </g>
+  </g>
+  <g fill="#0a0a0a">
+    <path class="shade" opacity="0" d="M1 1H359V86H1Z"/>
+    <path class="shade second" opacity="0" d="M1 87H359V190H1Z"/>
+    <path class="shade third" opacity="0" d="M1 191H359V276H1Z"/>
+    <path class="shade fourth" opacity="0" d="M1 277H359V369H1Z"/>
+  </g>
+  <path class="mark" stroke="#ff4459" stroke-width="2.5" fill="none" d="M178 73h4v-4h6v4h6v-4h6v4h6v-4h6v4h6v-4h6v4h6v-4h6v4h6v-4h6"/>
+</svg>
