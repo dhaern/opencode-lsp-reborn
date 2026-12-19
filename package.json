@@ -1,16 +1,19 @@
 {
   "name": "opencode-lsp-reborn",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "description": "LSP support for OpenCode V2: navigation tools (lsp.*) and diagnostics appended to file edits.",
   "exports": {
     ".": {
       "import": "./index.ts"
+    },
+    "./tui": {
+      "import": "./src/tui.ts"
     }
   },
   "scripts": {
-    "build": "bun build ./index.ts --target node --format esm --outfile ./dist/index.mjs",
+    "build": "bun build ./index.ts --target node --format esm --outfile ./dist/index.mjs && bun build ./src/tui.ts --target node --format esm --external @opentui/core --external solid-js --outfile ./dist/tui.mjs",
     "typecheck": "tsc --noEmit",
     "test": "bun test test"
   },
@@ -19,8 +22,10 @@
   },
   "devDependencies": {
     "@opencode/plugin": "2.6.4",
+    "@opentui/core": "0.9.18",
     "@types/bun": "1.5.0",
     "@types/node": "24.19.5",
+    "solid-js": "1.9.17",
     "typescript": "5.9.3"
   }
 }
