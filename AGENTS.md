@@ -22,7 +22,7 @@ The plugin has no separate UI, database or CLI.
 ## Repo layout
 
 ```
-index.ts                 Plugin.define: settings → pool → tools + hook → cleanup
+index.ts                 typed plugin: settings → pool → tools + hook → cleanup
 src/catalog.ts           built-in servers (extensions, root rule, command), languageId map
 src/settings.ts          config reader (JSONC, {env:}/{file:}, precedence, lsp:true/false)
 src/jsonc.ts             JSONC parser (comments, trailing commas, BOM)
@@ -45,6 +45,7 @@ test/                    bun tests + scripted fake server
 npm ci --include=dev --ignore-scripts
 bun run typecheck     # tsc --noEmit
 bun test test         # suite with the fake server; no real LSP needed
+bun run build         # bundle the plugin and Zod into dist/index.mjs
 ```
 
 `fs.watch` needs inotify instances, which containers and desktop sandboxes can
@@ -75,7 +76,9 @@ and check the affected operation.
   do not add a second sync path or a filesystem poller.
 - **The plugin reads config files itself** because V2 does not expose the merged
   config to plugins. Keep the source order in sync with OpenCode.
-- **Runtime imports:** `@opencode/plugin`, `zod` and Node built-ins only.
+- **Runtime imports:** `zod` and Node built-ins only. Use `@opencode/plugin`
+  for types only. The release ZIP includes the bundle, a `package.json` that
+  exports `./index.mjs`, and the Zod license.
 - **Tool descriptions fit the Code Mode catalog budget.** The catalog truncates
   a description around 119 characters, so keep it ≤110 with the load-bearing
   sentence first; parameter descriptions stay ≤6 words. `test/tools.test.ts`

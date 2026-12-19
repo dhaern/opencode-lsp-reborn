@@ -1,4 +1,4 @@
-import { Plugin } from "@opencode/plugin";
+import type { Plugin } from "@opencode/plugin";
 import { isDeepStrictEqual } from "node:util";
 import { createAfterToolHook } from "./src/hook.ts";
 import { normalizeDrive } from "./src/paths.ts";
@@ -6,7 +6,7 @@ import { LspPool } from "./src/pool.ts";
 import { resolveSettings, type Settings } from "./src/settings.ts";
 import { lspTools, registerTools } from "./src/tools.ts";
 
-export default Plugin.define({
+export default {
   id: "opencode-lsp-reborn",
   async setup(ctx) {
     const root = normalizeDrive(String(ctx.location.directory));
@@ -51,4 +51,4 @@ export default Plugin.define({
       await Promise.allSettled([subscription, hook.dispose(), tools.dispose(), current?.pool.shutdown()]);
     };
   },
-});
+} satisfies Plugin.Plugin;
