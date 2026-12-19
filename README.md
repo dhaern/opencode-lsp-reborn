@@ -22,26 +22,40 @@ looks up `add` in `math.ts` and supplies the second argument in a new edit.
 
 ## Quick start
 
-[v0.1.0](https://github.com/dhaern/opencode-lsp-reborn/releases/tag/v0.1.0) was
-tested with OpenCode 2.6.4. This example uses TypeScript on macOS or Linux.
-OpenCode loads the [local plugin](https://opencode.ai/docs/build/plugins)
-directly from `index.ts`, with no build step.
+**1. Download [opencode-lsp-reborn-0.1.1.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.1.1/opencode-lsp-reborn-0.1.1.zip)**
+and extract it. The `opencode-lsp-reborn` folder contains the compiled plugin
+and its dependencies. No npm install or build is needed for the plugin.
+Use this ZIP rather than GitHub's **Source code** archives.
 
-**1. Clone the plugin and install a server.** The plugin doesn't download
-language servers. Use TypeScript 6 here because `typescript-language-server`
-needs `tsserver.js`, which TypeScript 7 doesn't ship.
+If you're upgrading from 0.1.0, extract into a fresh folder and point OpenCode
+at it. Keep your existing `lsp` settings.
+
+Install the language servers you need separately. This example uses TypeScript
+on macOS or Linux with OpenCode 2.6.4. The server needs `tsserver.js`, which
+TypeScript 7 doesn't ship.
 
 ```bash
-git clone --branch v0.1.0 https://github.com/dhaern/opencode-lsp-reborn.git
-cd opencode-lsp-reborn
-npm ci --include=dev --ignore-scripts
 npm i -g typescript-language-server typescript@6
-pwd
 ```
+
+<details>
+<summary>Run from source instead</summary>
+
+```bash
+git clone --branch v0.1.1 https://github.com/dhaern/opencode-lsp-reborn.git
+cd opencode-lsp-reborn
+npm ci --omit=dev --ignore-scripts
+```
+
+This installs only Zod. OpenCode loads `index.ts` directly from the checkout.
+Use the checkout directory in step 2.
+
+</details>
 
 **2. Enable the plugin and LSP together.** Merge these keys into
 `~/.config/opencode/opencode.json` or `opencode.jsonc`. Replace the example path
-with the directory printed by `pwd`. Keep any other entries in `plugins`.
+with the absolute path to the [plugin directory](https://opencode.ai/docs/build/plugins)
+containing `package.json`. Keep any other entries in `plugins`.
 
 ```json
 {
@@ -54,15 +68,19 @@ with the directory printed by `pwd`. Keep any other entries in `plugins`.
 If you already have an `lsp` object, keep your [server overrides](#configuration)
 and make sure `typescript` isn't disabled.
 
-**3. Check the installation.** Start OpenCode V2 in the cloned directory.
-In a regular session, ask:
+**3. Check the installation.** In a TypeScript project, save this as `math.ts`:
 
-> Use `lsp_definition` on `resolveSettings` in `index.ts` at line 13, character 24.
+```ts
+function add(a: number, b: number) { return a + b }
+add(7, 3)
+```
+
+Start OpenCode in that project and ask:
+
+> Use the LSP definition tool on `add` in `math.ts` at line 2, character 2.
 > Where is it defined?
 
-On `v0.1.0`, expect `src/settings.ts:89:17`. While TypeScript is indexing,
-the first lookup may point to the import at `index.ts:6:10` instead. Repeat
-the lookup once indexing finishes.
+The result should point to `math.ts:1:10`.
 
 If the tool is missing, check that `lsp` is enabled and the **OpenCode service**
 can find `typescript-language-server` on its `PATH`. Run `/reload` after
@@ -70,10 +88,10 @@ installing a server.
 
 ## Tools
 
-Use `lsp_<name>` in a regular session. In Code Mode, call `tools.lsp.<name>(input)`:
+Use `lsp_<name>` when tools are exposed directly. In Code Mode, call `tools.lsp.<name>(input)`:
 
 ```js
-await tools.lsp.definition({ path: "index.ts", line: 13, character: 24 })
+await tools.lsp.definition({ path: "math.ts", line: 2, character: 2 })
 ```
 
 | Name | What the language server returns |
@@ -97,7 +115,7 @@ list symbols up to `maxWorkspaceSymbols`.
 
 ```js
 await tools.lsp.symbols({
-  path: "index.ts", scope: "workspace", query: "resolveSettings"
+  path: "math.ts", scope: "workspace", query: "add"
 })
 ```
 
@@ -106,7 +124,7 @@ await tools.lsp.symbols({
 
 ```js
 await tools.lsp.calls({
-  path: "src/settings.ts", line: 89, character: 17, direction: "outgoing"
+  path: "math.ts", line: 1, character: 10, direction: "outgoing"
 })
 ```
 
@@ -164,9 +182,9 @@ project directory. Use `env` for string environment variables and
 <details>
 <summary>Project-local installation and configuration order</summary>
 
-For one project, clone into `.opencode/plugins/opencode-lsp-reborn`, install
-the plugin dependencies there and omit the global `plugins` entry. You still
-need an `lsp` setting.
+For one project, place the extracted folder at
+`.opencode/plugins/opencode-lsp-reborn` and omit the global `plugins` entry.
+You still need an `lsp` setting.
 
 The plugin reads `opencode.json` before `opencode.jsonc` in each directory.
 From lowest to highest priority: global config, `OPENCODE_CONFIG`, project
@@ -365,9 +383,13 @@ a malformed protocol message stays disabled until the plugin reloads.
 
 ## Tests
 
+From a source checkout, install the development dependencies first:
+
 ```bash
+npm ci --include=dev --ignore-scripts
 bun run typecheck
 bun test test
 ```
 
 The suite uses a scripted stdio language server; no real server is required.
+`bun run build` bundles the plugin and Zod into `dist/index.mjs`.
