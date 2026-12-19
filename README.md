@@ -29,13 +29,16 @@ automatically. Add these settings to your project's `opencode.json` or
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["opencode-lsp-reborn"],
+  "plugins": ["opencode-lsp-reborn@latest"],
   "lsp": true
 }
 ```
 
 Keep your other plugins and any existing `lsp` object. If you used the ZIP
 or a local checkout, replace its path with the package name.
+
+With `@latest`, OpenCode checks for updates at startup and every 24 hours.
+To stay on a specific version, use `opencode-lsp-reborn@0.1.1` instead.
 
 If you already have a [language server](#language-servers) installed, ask
 OpenCode to find a function's definition. Otherwise, install the server for
@@ -223,7 +226,7 @@ until the plugin unloads or its settings change.
   "lsp": true,
   "plugins": [
     {
-      "package": "opencode-lsp-reborn",
+      "package": "opencode-lsp-reborn@latest",
       "options": {
         "diagnostics": true,
         "severities": ["error"],
