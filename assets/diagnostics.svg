@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="still" width="880" height="300" viewBox="0 0 880 300" role="img" aria-labelledby="title detail">
   <title id="title">OpenCode V2 example: adding a missing argument</title>
-  <desc id="detail">An edit calls add with one argument. The language server expects two. lsp_definition returns math.ts:4:17. A second edit adds 3 as the second argument.</desc>
+  <desc id="detail">LSP error: add(7) needs a second argument. The agent checks the definition in math.ts and changes the call to add(7, 3).</desc>
   <style>
     /* Static by default. Each pane owns a quarter of the same clock. */
     @media (prefers-reduced-motion: no-preference) {
@@ -21,7 +21,7 @@
     }
     @keyframes dim {
       0%, 22%, 100% { opacity: 0; }
-      25%, 97% { opacity: .65; }
+      25%, 97% { opacity: .25; }
     }
     @keyframes progress {
       0%, 100% { stroke-dashoffset: 88; }
