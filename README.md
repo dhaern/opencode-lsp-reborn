@@ -10,65 +10,48 @@
 [Quick start](#quick-start) · [Tools](#tools) · [Config](#configuration) · [Servers](#language-servers)
 
 `opencode-lsp-reborn` connects OpenCode V2 to your local language servers.
-In this example, the server flags a missing argument in `add(7)`. The agent
-looks up `add` in `math.ts` and supplies the second argument in a new edit.
+The agent needs to add 7 and 3 but writes `add(7)`. TypeScript flags the
+missing argument. The agent checks the definition in `math.ts` and fixes the call.
 
 <picture>
   <source media="(max-width: 560px) and (prefers-reduced-motion: reduce)" srcset="assets/diagnostics-mobile.svg#still">
   <source media="(max-width: 560px)" srcset="assets/diagnostics-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/diagnostics.svg#still">
-  <img src="assets/diagnostics.svg" width="100%" alt="Example: an edit calls add(7). The language server expects two arguments. lsp_definition returns math.ts:4:17, and a second edit changes the call to add(7, 3).">
+  <img src="assets/diagnostics.svg" width="100%" alt="LSP error: add(7) needs a second argument. The agent checks the definition in math.ts and changes the call to add(7, 3).">
 </picture>
 
 ## Quick start
 
-**1. Download [opencode-lsp-reborn-0.1.1.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.1.1/opencode-lsp-reborn-0.1.1.zip)**
-and extract it. The `opencode-lsp-reborn` folder contains the compiled plugin
-and its dependencies. No npm install or build is needed for the plugin.
-Use this ZIP rather than GitHub's **Source code** archives.
+OpenCode installs the plugin from [npm](https://www.npmjs.com/package/opencode-lsp-reborn)
+automatically. Add these settings to your project's `opencode.json` or
+`opencode.jsonc`, or to `~/.config/opencode/opencode.json` for all projects:
 
-If you're upgrading from 0.1.0, extract into a fresh folder and point OpenCode
-at it. Keep your existing `lsp` settings.
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["opencode-lsp-reborn"],
+  "lsp": true
+}
+```
 
-Install the language servers you need separately. This example uses TypeScript
-on macOS or Linux with OpenCode 2.6.4. The server needs `tsserver.js`, which
-TypeScript 7 doesn't ship.
+Keep your other plugins and any existing `lsp` object. If you used the ZIP
+or a local checkout, replace its path with the package name.
+
+If you already have a [language server](#language-servers) installed, ask
+OpenCode to find a function's definition. Otherwise, install the server for
+your language or try the TypeScript example below.
+
+<details>
+<summary>Try a TypeScript lookup</summary>
+
+This example was tested with OpenCode 2.6.4. The server needs `tsserver.js`,
+which TypeScript 7 doesn't ship.
 
 ```bash
 npm i -g typescript-language-server typescript@6
 ```
 
-<details>
-<summary>Run from source instead</summary>
-
-```bash
-git clone --branch v0.1.1 https://github.com/dhaern/opencode-lsp-reborn.git
-cd opencode-lsp-reborn
-npm ci --omit=dev --ignore-scripts
-```
-
-This installs only Zod. OpenCode loads `index.ts` directly from the checkout.
-Use the checkout directory in step 2.
-
-</details>
-
-**2. Enable the plugin and LSP together.** Merge these keys into
-`~/.config/opencode/opencode.json` or `opencode.jsonc`. Replace the example path
-with the absolute path to the [plugin directory](https://opencode.ai/docs/build/plugins)
-containing `package.json`. Keep any other entries in `plugins`.
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugins": ["/home/you/opencode-lsp-reborn"],
-  "lsp": true
-}
-```
-
-If you already have an `lsp` object, keep your [server overrides](#configuration)
-and make sure `typescript` isn't disabled.
-
-**3. Check the installation.** In a TypeScript project, save this as `math.ts`:
+In a TypeScript project, save this as `math.ts`:
 
 ```ts
 function add(a: number, b: number) { return a + b }
@@ -85,6 +68,29 @@ The result should point to `math.ts:1:10`.
 If the tool is missing, check that `lsp` is enabled and the **OpenCode service**
 can find `typescript-language-server` on its `PATH`. Run `/reload` after
 installing a server.
+
+</details>
+
+<details>
+<summary>Install from the standalone ZIP or source instead</summary>
+
+**ZIP:** Extract [opencode-lsp-reborn-0.1.1.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.1.1/opencode-lsp-reborn-0.1.1.zip)
+into a fresh directory. It contains the compiled plugin and Zod. No npm or
+build step is needed. GitHub's **Source code** archives aren't the bundle.
+
+**Source:** Clone the repository and install Zod:
+
+```bash
+git clone --branch v0.1.1 https://github.com/dhaern/opencode-lsp-reborn.git
+cd opencode-lsp-reborn
+npm ci --omit=dev --ignore-scripts
+```
+
+For either method, use the absolute path to the folder containing `package.json`
+in `plugins`. If you're upgrading, replace the previous entry and keep your
+`lsp` settings.
+
+</details>
 
 ## Tools
 
@@ -146,8 +152,8 @@ result also shows current diagnostics. The tool's `output` stays unchanged.
 | `lsp` setting | Effect |
 |---|---|
 | Omitted everywhere or `false` | No servers, navigation tools or diagnostics. |
-| `true` | Reset to built-in servers available on the service's `PATH`. |
-| Object | Override servers by ID or add custom ones. Other available built-ins stay enabled. |
+| `true` | Reset to the default presets whose commands are on the OpenCode service's `PATH`. |
+| Object | Override a preset by ID or add a server. Other available presets stay enabled. |
 
 On `config.updated`, the plugin rereads its settings. If they changed, it
 stops the old server pool and reloads the tools. With no enabled server
@@ -156,9 +162,13 @@ entries, the plugin registers no `lsp` tools.
 <details>
 <summary>Server overrides, local binaries and custom languages</summary>
 
+Use the ID in the [server tables](#language-servers) to override a preset.
+For example, `lua-ls` overrides the Lua preset, while `lua` can start a
+second copy of the same server. Set `disabled: true` to exclude a server.
+
 Use an absolute path for a binary outside `PATH`, or `npx --no-install` for
-an npm package already installed in the project. Set `disabled: true` to
-exclude one server.
+an npm package already installed in the project. This example also adds
+[Marksman](https://github.com/artempyanykh/marksman) for Markdown:
 
 ```json
 {
@@ -167,7 +177,11 @@ exclude one server.
     "typescript": {
       "command": ["npx", "--no-install", "typescript-language-server", "--stdio"]
     },
-    "eslint": { "disabled": true }
+    "eslint": { "disabled": true },
+    "marksman": {
+      "command": ["marksman", "server"],
+      "extensions": [".md", ".markdown"]
+    }
   }
 }
 ```
@@ -182,8 +196,9 @@ project directory. Use `env` for string environment variables and
 <details>
 <summary>Project-local installation and configuration order</summary>
 
-For one project, place the extracted folder at
-`.opencode/plugins/opencode-lsp-reborn` and omit the global `plugins` entry.
+For one project, use the [quick start](#quick-start) in that project's config.
+If you prefer the ZIP, place the extracted folder at
+`.opencode/plugins/opencode-lsp-reborn` instead of adding it to `plugins`.
 You still need an `lsp` setting.
 
 The plugin reads `opencode.json` before `opencode.jsonc` in each directory.
@@ -208,7 +223,7 @@ until the plugin unloads or its settings change.
   "lsp": true,
   "plugins": [
     {
-      "package": "/home/you/opencode-lsp-reborn",
+      "package": "opencode-lsp-reborn",
       "options": {
         "diagnostics": true,
         "severities": ["error"],
@@ -231,9 +246,19 @@ until the plugin unloads or its settings change.
 
 ## Language servers
 
-The plugin includes **38 server presets**. Install only the servers you need.
-They run over **stdio** with OpenCode's environment and OS privileges, without
-a sandbox. Only configure commands you trust.
+The plugin uses **servers you install**. It doesn't bundle, download or
+install them. The 38 presets specify a command, file types and project root
+rules. With `"lsp": true`, the plugin finds commands on the OpenCode service's
+`PATH` and starts matching servers on demand.
+
+If you already have an `lsp` object in `opencode.json` or `opencode.jsonc`,
+keep it. You can [add other servers](#configuration) with `command` and
+`extensions`. The plugin speaks LSP over standard input and output (stdio)
+directly, without MCP. Features depend on what each server supports.
+
+Only configure commands you trust. Servers run with OpenCode's environment
+and OS privileges, without a sandbox.
+
 On Windows, use an executable or `node` with the server's JS entry point.
 The plugin doesn't run `.cmd` or `.bat` shims through a shell.
 
