@@ -38,7 +38,7 @@ Keep your other plugins and any existing `lsp` object. If you used the ZIP
 or a local checkout, replace its path with the package name.
 
 With `@latest`, OpenCode checks for updates at startup and every 24 hours.
-To stay on a specific version, use `opencode-lsp-reborn@0.1.1` instead.
+To stay on a specific version, use `opencode-lsp-reborn@0.1.2` instead.
 
 If you already have a [language server](#language-servers) installed, ask
 OpenCode to find a function's definition. Otherwise, install the server for
@@ -77,14 +77,14 @@ installing a server.
 <details>
 <summary>Install from the standalone ZIP or source instead</summary>
 
-**ZIP:** Extract [opencode-lsp-reborn-0.1.1.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.1.1/opencode-lsp-reborn-0.1.1.zip)
+**ZIP:** Extract [opencode-lsp-reborn-0.1.2.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.1.2/opencode-lsp-reborn-0.1.2.zip)
 into a fresh directory. It contains the compiled plugin and Zod. No npm or
 build step is needed. GitHub's **Source code** archives aren't the bundle.
 
 **Source:** Clone the repository and install Zod:
 
 ```bash
-git clone --branch v0.1.1 https://github.com/dhaern/opencode-lsp-reborn.git
+git clone --branch v0.1.2 https://github.com/dhaern/opencode-lsp-reborn.git
 cd opencode-lsp-reborn
 npm ci --omit=dev --ignore-scripts
 ```
@@ -140,6 +140,15 @@ await tools.lsp.calls({
 </details>
 
 ### Diagnostics after edits
+
+In the terminal, expand a grouped edit to see errors below each file's diff
+in **Created** and **Patched**. If Code Mode changes a file twice in one
+`execute` call, only the last change gets the error. OpenCode handles
+`write` and `edit` itself.
+
+This view uses OpenCode 2.6.4's terminal layout. If the plugin can't match a
+diff to a single change, it leaves the block alone. The agent still receives
+the report.
 
 After `write`, `edit`, `patch` or `apply_patch`, the plugin combines reports
 from matching servers. Servers can push diagnostics or let the plugin pull
@@ -420,4 +429,5 @@ bun test test
 ```
 
 The suite uses a scripted stdio language server; no real server is required.
-`bun run build` bundles the plugin and Zod into `dist/index.mjs`.
+`bun run build` bundles the server and Zod into `dist/index.mjs` and builds
+`dist/tui.mjs` separately. OpenCode provides OpenTUI and Solid at runtime.
