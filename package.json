@@ -3,6 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "LSP support for OpenCode V2: navigation tools (lsp.*) and diagnostics appended to file edits.",
   "exports": {
     ".": {
