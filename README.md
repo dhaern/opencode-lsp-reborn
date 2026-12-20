@@ -9,6 +9,8 @@
 
 [Quick start](#quick-start) · [Tools](#tools) · [Config](#configuration) · [Servers](#language-servers)
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/dhaern/opencode-lsp-reborn/blob/main/LICENSE)
+
 `opencode-lsp-reborn` connects OpenCode V2 to your local language servers.
 The agent needs to add 7 and 3 but writes `add(7)`. TypeScript flags the
 missing argument. The agent checks the definition in `math.ts` and fixes the call.
