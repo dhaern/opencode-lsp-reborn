@@ -473,3 +473,5 @@ bun test test
 The suite uses a scripted stdio language server; no real server is required.
 `bun run build` bundles the server and Zod into `dist/index.mjs` and builds
 `dist/tui.mjs` separately. OpenCode provides OpenTUI and Solid at runtime.
+
+For faster file search and pageable reads in OpenCode, try [Better OpenCode Tools](https://github.com/dhaern/better-opencode-tools).
