@@ -474,4 +474,12 @@ The suite uses a scripted stdio language server; no real server is required.
 `bun run build` bundles the server and Zod into `dist/index.mjs` and builds
 `dist/tui.mjs` separately. OpenCode provides OpenTUI and Solid at runtime.
 
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, commands and scope.
+
+## License
+
+Released under [MITNC-1.0](./LICENSE), the [MIT + NO CLAUDE License](https://github.com/the-shop/mitnc).
+
 For faster file search and pageable reads in OpenCode, try [Better OpenCode Tools](https://github.com/dhaern/better-opencode-tools).
