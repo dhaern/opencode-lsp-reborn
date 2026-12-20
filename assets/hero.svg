@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="410" viewBox="0 115 1280 410" role="img" aria-labelledby="title detail">
-  <title id="title">opencode-lsp-reborn</title>
+  <title id="title">OpenCode LSP Reborn</title>
   <desc id="detail">Community plugin for OpenCode V2. Six LSP navigation tools and diagnostics after edits.</desc>
   <defs>
     <pattern id="ink" width="37" height="31" patternUnits="userSpaceOnUse">
@@ -64,11 +64,10 @@
     </g>
   </g>
   <g transform="translate(76 271) scale(12)" fill-rule="evenodd">
-    <path fill="#898989" d="M40 3h4v1h-4ZM60 3h4v1h-4Z"/>
-    <path fill="#4b4b4b" d="M51 2h3v1h-3ZM50 4h3v1h-3ZM56 3h2v2h-2Z"/>
-    <path fill="#eee" d="M45 0h2v5h2v1h-3V1h-1ZM50 1h4v1h-3v1h3v3h-4V5h3V4h-3ZM55 1h4v5h-3v1h-1ZM56 2h2v3h-2Z"/>
-    <path fill="#681525" d="M71 4h3v1h-3ZM76 3h2v2h-2ZM81 3h2v2h-2ZM91 3h2v3h-2Z"/>
-    <path fill="#ff4459" d="M65 1h4v2h-1V2h-2v4h-1ZM70 1h4v3h-3v1h3v1h-4ZM71 2h2v1h-2ZM75 0h1v1h3v5h-4ZM76 2h2v3h-2ZM80 1h4v5h-4ZM81 2h2v3h-2ZM85 1h4v2h-1V2h-2v4h-1ZM90 1h3v1h-2v4h-1ZM93 2h1v4h-1Z"/>
+    <path fill="#4b4b4b" d="M48 2h3v1h-3ZM47 4h3v1h-3ZM53 3h2v2h-2Z"/>
+    <path fill="#eee" d="M42 0h2v5h2v1h-3V1h-1ZM47 1h4v1h-3v1h3v3h-4V5h3V4h-3ZM52 1h4v5h-3v1h-1ZM53 2h2v3h-2Z"/>
+    <path fill="#681525" d="M65 4h3v1h-3ZM70 3h2v2h-2ZM75 3h2v2h-2ZM85 3h2v3h-2Z"/>
+    <path fill="#ff4459" d="M59 1h4v2h-1V2h-2v4h-1ZM64 1h4v3h-3v1h3v1h-4ZM65 2h2v1h-2ZM69 0h1v1h3v5h-4ZM70 2h2v3h-2ZM74 1h4v5h-4ZM75 2h2v3h-2ZM79 1h4v2h-1V2h-2v4h-1ZM84 1h3v1h-2v4h-1ZM87 2h1v4h-1Z"/>
   </g>
   <g font-family="'Liberation Mono', 'Courier New', monospace" font-size="37" fill="#eee">
     <text x="76" y="445">6 navigation tools</text>
