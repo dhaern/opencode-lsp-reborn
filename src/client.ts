@@ -32,11 +32,13 @@ export type DiagnosticReport =
 /** A JSON-RPC error that keeps the server's code, so callers can retry transient failures. */
 export class LspError extends Error {
   readonly code: number | undefined;
+  readonly data?: unknown;
 
-  constructor(message: string, code: number | undefined) {
+  constructor(message: string, code: number | undefined, data?: unknown) {
     super(message);
     this.name = "LspError";
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -385,7 +387,7 @@ export class LspClient {
 
       pending.cleanup();
       this.#pending.delete(message.id);
-      if (error) pending.reject(new LspError(`${this.id}: ${error.message}`, error.code as number));
+      if (error) pending.reject(new LspError(`${this.id}: ${error.message}`, error.code as number, error.data));
       else pending.resolve(result);
       return;
     }

@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync
 import { dirname, join } from "node:path";
 import { mock } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { LspError } from "../src/client.ts";
 import { createAfterToolHook } from "../src/hook.ts";
 import { DiagnosticsHub } from "../src/diagnostics.ts";
 import { DocumentVersions } from "../src/sync.ts";
@@ -112,6 +113,107 @@ describe("LspPool", () => {
     expect(messages[2]?.params.textDocument.version).toBe(2);
   });
 
+  test("servers with the same label keep separate processes, diagnostics and didOpen language IDs", async () => {
+    const root = project({ "src/catalog.ts": "", "src/pool.ts": "", "src/App.ts": "" });
+    const file = join(root, "src/pool.ts");
+    const capabilities = { diagnosticProvider: {} };
+    const config = settings(root, { capabilities, pull: { items: [diagnostic("local")] } });
+    const second = settings(root, { capabilities, pull: { items: [diagnostic("project")] } }).servers[0]!;
+    const pool = new LspPool({ ...config, servers: [
+      { ...config.servers[0]!, id: "eslintLocal", markers: ["catalog.ts"] },
+      { ...second, id: "eslintLocal (src)", languageIds: { "app.ts": "CustomTS", ".ts": "other" } },
+    ] }, root);
+    pools.push(pool);
+
+    const opened = await pool.sync(file);
+    expect(opened.map(({ client }) => client.id)).toEqual(["eslintLocal (src)", "eslintLocal (src)"]);
+    expect(new Set(opened.map(({ client }) => client.pid)).size).toBe(2);
+    expect((await pool.diagnostics(file)).file).toEqual([diagnostic("local"), diagnostic("project")]);
+    await pool.diagnostics(join(root, "src/App.ts"));
+    const opens = log(root).filter((item) => item.method === "textDocument/didOpen");
+    expect(opens.map((item) => item.params.textDocument.languageId).sort())
+      .toEqual(["CustomTS", "other", "typescript", "typescript"]);
+  });
+
+  test("moves an open document between marker roots without losing another provider's report", async () => {
+    const root = project({ "src/app.ts": "", "src/second.ts": "", "other.ts": "" });
+    const file = join(root, "src/app.ts");
+    const uri = pathToFileURL(file).href;
+    const second = join(root, "src/second.ts");
+    const secondUri = pathToFileURL(second).href;
+    const marker = join(root, "src/Project.Root");
+    const capabilities = { diagnosticProvider: {} };
+    const config = settings(root, {
+      capabilities, pull: { items: [diagnostic("stable")] },
+      publish: [{ uri: secondUri, items: [diagnostic("stable")] }],
+    });
+    const moving = settings(root, {
+      capabilities, pull: { items: [diagnostic("moving")] },
+      publish: [{ uri, items: [diagnostic("moving")] }, { uri: secondUri, items: [diagnostic("moving")] }],
+    }).servers[0]!;
+    const pool = new LspPool({ ...config, servers: [
+      ...config.servers, { ...moving, id: "moving", markers: ["Project.Root"] },
+    ] }, root);
+    pools.push(pool);
+
+    const first = await pool.diagnostics(file);
+    expect(pool.currentOthers(secondUri, first.others.get(secondUri)!)).toEqual([diagnostic("stable"), diagnostic("moving")]);
+    writeFileSync(marker, "");
+    await pool.reconcile(file);
+    expect(pool.snapshot(file)).toEqual([diagnostic("stable"), diagnostic("moving")]);
+    await pool.diagnostics(second);
+    const other = await pool.diagnostics(join(root, "other.ts"));
+    expect(other.others.has(uri)).toBe(false);
+    expect(pool.currentOthers(secondUri, other.others.get(secondUri)!)).toEqual([diagnostic("stable")]);
+    unlinkSync(marker);
+    await pool.reconcile(file);
+    expect(pool.snapshot(file)).toEqual([diagnostic("stable"), diagnostic("moving")]);
+    const messages = log(root);
+    const starts = messages.filter((item) => item.method === "initialize");
+    expect(starts.map((item) => item.params.rootPath)).toEqual([root, root, join(root, "src")]);
+    expect(messages.filter((item) => item.method === "textDocument/didOpen" && item.params.textDocument.uri === uri))
+      .toHaveLength(4);
+  });
+
+  test("retries ServerCancelled after an empty pull with the remaining collection budget", async () => {
+    const root = project();
+    const file = join(root, "src/app.ts");
+    const cancelled = { code: -32802, message: "ServerCancelled" };
+    const pool = new LspPool(settings(root, {
+      capabilities: { diagnosticProvider: {} },
+      pull: { errors: [{ ...cancelled, data: { retriggerRequest: true } }, cancelled], items: [diagnostic("retried")] },
+    }), root);
+    pools.push(pool);
+
+    const [opened] = await pool.sync(file);
+    const request = spyOn(opened!.client, "request");
+    request.mockResolvedValueOnce({ kind: "full", items: [] });
+    expect((await pool.diagnostics(file)).file).toEqual([]);
+    request.mockClear();
+    let now = Date.now();
+    const clock = spyOn(Date, "now").mockImplementation(() => now++);
+    try {
+      expect((await pool.diagnostics(file)).file).toEqual([diagnostic("retried")]);
+      await pool.reconcile(file);
+      expect(request).toHaveBeenCalledTimes(3);
+      expect(request.mock.calls[2]![2]!).toBeLessThan(request.mock.calls[0]![2]!);
+    } finally {
+      clock.mockRestore();
+      request.mockRestore();
+    }
+  });
+
+  test("honours retriggerRequest: false on a cancelled pull", async () => {
+    const root = project();
+    const error = { code: -32802, message: "ServerCancelled", data: { retriggerRequest: false } };
+    const pool = new LspPool(settings(root, {
+      capabilities: { diagnosticProvider: {} }, pull: { errors: [error], items: [diagnostic("unexpected")] },
+    }), root);
+    pools.push(pool);
+    expect((await pool.diagnostics(join(root, "src/app.ts"))).file).toBeUndefined();
+    expect(log(root).filter((item) => item.method === "textDocument/diagnostic")).toHaveLength(1);
+  });
+
   test("uses the full pull budget, falls back to push and reuses the settled report on navigation", async () => {
     const root = project();
     const file = join(root, "src/app.ts");
@@ -138,8 +240,10 @@ describe("LspPool", () => {
     writeFileSync(file, "export const x = 2\n");
     request.mockRejectedValueOnce(new Error("pull unavailable"));
     expect((await pool.diagnostics(file, 1_000)).file?.[0]?.message).toBe("pushed");
+    request.mockRejectedValueOnce(new LspError("ServerCancelled", -32802));
+    expect((await pool.diagnostics(file)).file?.[0]?.message).toBe("pushed");
     await pool.request(file, "hoverProvider", async () => "ok");
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(3);
     request.mockRestore();
   });
 
@@ -326,14 +430,14 @@ describe("LspPool", () => {
     });
     const file = join(root, "src/app.ts");
     const second = join(root, "src/second.ts");
-    const other = join(root, "src/other.ts");
+    const other = pathToFileURL(join(root, "src/other.ts")).href;
     const pool = new LspPool(
       settings(root, {
         capabilities: { textDocumentSync: { save: true } },
         publish: [
           { uri: pathToFileURL(file).href, items: [diagnostic("here")] },
           { uri: pathToFileURL(second).href, items: [diagnostic("second")] },
-          { uri: pathToFileURL(other).href, items: [diagnostic("there")] },
+          { uri: other, items: [diagnostic("there")] },
         ],
       }),
       root,
@@ -341,9 +445,9 @@ describe("LspPool", () => {
     pools.push(pool);
 
     const result = await pool.diagnostics(file, 1_000);
-    expect(result.others.get(pathToFileURL(other).href)?.get("fake")?.diagnostics[0]?.message).toBe("there");
+    expect(pool.currentOthers(other, result.others.get(other)!)).toEqual([diagnostic("there")]);
     const batch = await pool.batch([file, second], "sync");
-    expect([...batch.others.keys()]).toEqual([pathToFileURL(other).href]);
+    expect([...batch.others.keys()]).toEqual([other]);
     expect(batch.results.map((items) => items?.[0]?.message)).toEqual(["here", "second"]);
   });
 

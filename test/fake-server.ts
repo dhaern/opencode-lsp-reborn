@@ -13,8 +13,8 @@ interface Config {
   capabilities?: Record<string, unknown>;
   /** Published after didOpen/didChange/didSave. */
   publish?: { uri: string; items: unknown[]; version?: number }[];
-  /** Answer `textDocument/diagnostic` with a full report. */
-  pull?: { items: unknown[] };
+  /** Send any scripted errors before the full report. */
+  pull?: { items: unknown[]; errors?: { code: number; message: string; data?: unknown }[] };
   /** Request results by method. */
   results?: Record<string, unknown>;
   /** Per-method delay in milliseconds. */
@@ -134,9 +134,11 @@ function handle(message: any): void {
       return;
     }
     case "textDocument/diagnostic":
-      later(method, () =>
-        respond(config.pull ? { kind: "full", items: config.pull.items } : { kind: "unchanged" }),
-      );
+      later(method, () => {
+        const error = config.pull?.errors?.shift();
+        if (error) send({ jsonrpc: "2.0", id: message.id, error });
+        else respond(config.pull ? { kind: "full", items: config.pull.items } : { kind: "unchanged" });
+      });
       return;
     default:
       later(method, () => respond(config.results?.[method] ?? null));

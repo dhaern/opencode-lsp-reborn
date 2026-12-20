@@ -49,20 +49,28 @@ describe("resolveSettings", () => {
     expect(settings.servers[0]?.env).toEqual({ X: "1" });
   });
 
-  test("plugin options override ordinary project settings", () => {
+  test("plugin options override earlier layers by normalized language ID key", () => {
     const globalDir = temp();
-    write(globalDir, "opencode.json", { lsp: { typescript: { command: ["global"] } } });
+    write(globalDir, "opencode.json", { lsp: { typescript: { command: ["global"], markers: ["old"] } } });
+    const explicit = write(globalDir, "explicit.json", { lsp: { typescript: { languageIds: { ".ts": "typescript" } } } });
     const root = project({ "opencode.json": { lsp: { pyright: { command: ["project"] } } } });
 
     const settings = resolveSettings(
       root,
-      { lsp: { typescript: { command: ["options"] } } },
-      env(globalDir),
+      { lsp: { typescript: {
+        command: ["options"], markers: ["Project.Root"], languageIds: { ".ts": "typescript" },
+      } } },
+      env(globalDir, {
+        OPENCODE_CONFIG: explicit,
+        OPENCODE_CONFIG_CONTENT: JSON.stringify({
+          lsp: { typescript: { languageIds: { ".TS": "typescriptreact", " APP.TS ": "CustomTS" } } },
+        }),
+      }),
     );
     cleanup();
-    expect(settings.servers.find((server) => server.id === "typescript")?.command).toEqual([
-      "options",
-    ]);
+    expect(settings.servers.find((server) => server.id === "typescript")).toMatchObject({
+      command: ["options"], markers: ["Project.Root"], languageIds: { ".ts": "typescript", "app.ts": "CustomTS" },
+    });
     expect(settings.servers.some((server) => server.id === "pyright")).toBe(true);
   });
 

@@ -1,7 +1,7 @@
 import { basename, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { languageIdFor, serverRoot } from "./catalog.ts";
-import { LspClient, successful, type Diagnostic } from "./client.ts";
+import { LspClient, LspError, record, successful, type Diagnostic } from "./client.ts";
 import { DiagnosticsHub, type OtherReports, type ServerReports } from "./diagnostics.ts";
 import { canonicalUri, extensionKey, fileUri, normalizeDrive, projectFile, readInside } from "./paths.ts";
 import type { ServerConfig, Settings } from "./settings.ts";
@@ -16,6 +16,7 @@ interface Delivery {
 
 interface Entry {
   key: string;
+  label: string;
   root: string;
   server: ServerConfig;
   client?: LspClient;
@@ -43,6 +44,8 @@ export class LspPool {
   readonly #settings: Settings;
   readonly #root: string;
   readonly #entries = new Map<string, Entry>();
+  // Root ownership outlives an idle client and its open documents.
+  readonly #markerRoots = new Map<string, Map<ServerConfig, string | undefined>>();
   readonly #versions = new DocumentVersions();
   readonly #queue = new UriQueue();
   readonly #hub = new DiagnosticsHub(this.#versions);
@@ -61,18 +64,31 @@ export class LspPool {
       !extensions.length || extensions.includes(key) || extensions.includes(name));
   }
 
-  async #targets(file: string, signal: AbortSignal) {
+  async #targets(file: string, uri: string, signal: AbortSignal) {
     if (!await projectFile(this.#root, file)) throw new Error(`${file} is missing or outside the project`);
     const targets: Entry[] = [];
     for (const server of this.serversFor(file)) {
       signal.throwIfAborted();
-      const root = await serverRoot(server.id, file, this.#root);
+      const root = await serverRoot(server.id, file, this.#root, server.markers);
       signal.throwIfAborted();
+      if (server.markers?.length) {
+        const roots = this.#markerRoots.get(uri) ?? new Map<ServerConfig, string | undefined>();
+        if (!roots.has(server) || roots.get(server) !== root) {
+          roots.set(server, root);
+          this.#markerRoots.set(uri, roots);
+          for (const previous of this.#entries.values()) {
+            if (previous.server !== server || previous.root === root) continue;
+            this.#hub.forget(uri, previous.key);
+            this.#closeDocument(previous, uri);
+          }
+        }
+      }
       if (!root) continue;
-      const key = root === this.#root ? server.id : `${server.id} (${relative(this.#root, root)})`;
+      const key = JSON.stringify([server.id, root]);
       let entry = this.#entries.get(key);
       if (!entry) {
-        entry = { key, server, root, opened: new Map(), active: 0 };
+        const label = root === this.#root ? server.id : `${server.id} (${relative(this.#root, root)})`;
+        entry = { key, label, server, root, opened: new Map(), active: 0 };
         this.#entries.set(key, entry);
       }
       targets.push(entry);
@@ -97,7 +113,7 @@ export class LspPool {
       // Only watcher events are limited to open documents. A provider may have gone idle independently.
       const targets = mode === "external"
         ? [...this.#entries.values()].filter((entry) => ready(entry) && entry.opened.has(uri))
-        : await this.#targets(file, stop);
+        : await this.#targets(file, uri, stop);
       stop.throwIfAborted();
       held = targets;
       for (const entry of held) {
@@ -141,15 +157,18 @@ export class LspPool {
     const previous = this.#versions.current(uri);
     const version = this.#versions.commit(uri, text);
     if (version !== previous) this.#hub.forget(uri);
-    for (const { client, opened } of clients) {
+    for (const { client, opened, server } of clients) {
       const sent = opened.get(uri);
       if (sent?.version === version) continue;
       opened.set(uri, { version, sentAt: Date.now() });
       if (sent) {
         client.notify("textDocument/didChange", { textDocument: { uri, version }, contentChanges: [{ text }] });
       } else {
+        const extension = extensionKey(file);
+        const languageId = server.languageIds?.[basename(file).toLowerCase()]
+          ?? server.languageIds?.[extension] ?? languageIdFor(extension);
         client.notify("textDocument/didOpen", {
-          textDocument: { uri, languageId: languageIdFor(extensionKey(file)), version, text },
+          textDocument: { uri, languageId, version, text },
         });
       }
       const save = client.capabilities.textDocumentSync?.save;
@@ -176,10 +195,13 @@ export class LspPool {
     this.#watcher?.release(file);
     this.#versions.markDeleted(uri);
     this.#hub.forget(uri);
-    for (const entry of this.#entries.values()) {
-      if (entry.opened.delete(uri) && ready(entry)) {
-        entry.client.notify("textDocument/didClose", { textDocument: { uri } });
-      }
+    this.#markerRoots.delete(uri);
+    for (const entry of this.#entries.values()) this.#closeDocument(entry, uri);
+  }
+
+  #closeDocument(entry: Entry, uri: string) {
+    if (entry.opened.delete(uri) && ready(entry)) {
+      entry.client.notify("textDocument/didClose", { textDocument: { uri } });
     }
   }
 
@@ -265,17 +287,20 @@ export class LspPool {
 
   async #requestDiagnostics(entry: Ready, uri: string, sent: Delivery, deadline: number, signal: AbortSignal) {
     const { client, opened, key } = entry;
-    if (client.capabilities.diagnosticProvider) {
+    while (client.capabilities.diagnosticProvider && sent === opened.get(uri)) {
       try {
         const remaining = deadline - Date.now();
         if (remaining <= 0) return;
         const report = await client.request("textDocument/diagnostic",
           { textDocument: { uri } }, remaining, signal);
-        if (sent === opened.get(uri) && report.kind === "full") this.#hub.store(key, uri, report.items, sent.version, true);
+        if (sent === opened.get(uri) && report.kind === "full") this.#hub.store(key, uri, report.items, sent.version, "pull");
         return;
       } catch (error) {
         signal.throwIfAborted();
-        this.#log(`${key}: pull diagnostics failed: ${error}`);
+        if (error instanceof LspError && error.code === -32802 && record(error.data)?.retriggerRequest !== false
+            && !this.#hub.hasPush(key, uri, sent.version, sent.sentAt)) continue;
+        this.#log(`${entry.label}: pull diagnostics failed: ${error}`);
+        break;
       }
     }
     const remaining = deadline - Date.now();
@@ -293,7 +318,7 @@ export class LspPool {
       const capable = clients.filter(({ client }) => client.capabilities[capability]);
       if (!capable.length) {
         const reasons = targets.map((entry) =>
-          `${entry.key}: ${ready(entry) ? `no ${capability}` : entry.broken ?? "not running"}`);
+          `${entry.label}: ${ready(entry) ? `no ${capability}` : entry.broken ?? "not running"}`);
         const reason = clients.length ? `supports ${capability}` : "could start";
         throw new Error(`No LSP server for this file ${reason}. ${reasons.join("; ")}`);
       }
@@ -310,16 +335,19 @@ export class LspPool {
     if (entry.closing) await entry.closing;
     this.#lifetime.signal.throwIfAborted();
     if (entry.starting || entry.broken || ready(entry)) return entry.starting;
-    const { key, root, server } = entry;
+    const { key, label, root, server } = entry;
     const client = new LspClient({
-      id: key, root, rootUri: fileUri(root), command: server.command, env: server.env,
+      id: label, root, rootUri: fileUri(root), command: server.command, env: server.env,
       initialization: server.initialization,
       initializeTimeoutMs: this.#settings.initializeTimeoutMs,
       requestTimeoutMs: this.#settings.requestTimeoutMs,
       debug: this.#settings.debug,
       onDiagnostics: (raw, diagnostics, version) => {
         const uri = canonicalUri(raw);
-        if (uri && entry.client === client && client.running) this.#hub.store(key, uri, diagnostics, version);
+        if (!uri || entry.client !== client || !client.running) return;
+        const roots = this.#markerRoots.get(uri);
+        if (roots?.has(server) && roots.get(server) !== root) return;
+        this.#hub.store(key, uri, diagnostics, version);
       },
       onActivity: () => this.#hub.activity(key),
       onExit: (failure) => {
@@ -330,7 +358,7 @@ export class LspPool {
     });
     entry.client = client;
     entry.starting = client.start().then(() => {
-      if (!this.#lifetime.signal.aborted && client.running) this.#lifecycle(`${key} started (pid ${client.pid})`);
+      if (!this.#lifetime.signal.aborted && client.running) this.#lifecycle(`${label} started (pid ${client.pid})`);
     }).catch(async (error) => {
       entry.broken = String(error);
       this.#log(entry.broken);
@@ -348,7 +376,7 @@ export class LspPool {
       this.#retire(entry);
       entry.closing = client.stop().then(() => {
         entry.closing = undefined;
-        this.#lifecycle(`${entry.key} stopped after idle`);
+        this.#lifecycle(`${entry.label} stopped after idle`);
       });
     }, this.#settings.idleShutdownMs);
   }
@@ -393,6 +421,7 @@ export class LspPool {
       await Promise.all([entry.client?.stop(), entry.closing, entry.starting]);
     }));
     this.#entries.clear();
+    this.#markerRoots.clear();
     if (entries.length) this.#lifecycle("pool shut down");
   }
 

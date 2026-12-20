@@ -38,7 +38,7 @@ Keep your other plugins and any existing `lsp` object. If you used the ZIP
 or a local checkout, replace its path with the package name.
 
 With `@latest`, OpenCode checks for updates at startup and every 24 hours.
-To stay on a specific version, use `opencode-lsp-reborn@0.1.2` instead.
+To stay on a specific version, use `opencode-lsp-reborn@0.2.0` instead.
 
 If you already have a [language server](#language-servers) installed, ask
 OpenCode to find a function's definition. Otherwise, install the server for
@@ -77,14 +77,14 @@ installing a server.
 <details>
 <summary>Install from the standalone ZIP or source instead</summary>
 
-**ZIP:** Extract [opencode-lsp-reborn-0.1.2.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.1.2/opencode-lsp-reborn-0.1.2.zip)
+**ZIP:** Extract [opencode-lsp-reborn-0.2.0.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.2.0/opencode-lsp-reborn-0.2.0.zip)
 into a fresh directory. It contains the compiled plugin and Zod. No npm or
 build step is needed. GitHub's **Source code** archives aren't the bundle.
 
 **Source:** Clone the repository and install Zod:
 
 ```bash
-git clone --branch v0.1.2 https://github.com/dhaern/opencode-lsp-reborn.git
+git clone --branch v0.2.0 https://github.com/dhaern/opencode-lsp-reborn.git
 cd opencode-lsp-reborn
 npm ci --omit=dev --ignore-scripts
 ```
@@ -179,8 +179,7 @@ For example, `lua-ls` overrides the Lua preset, while `lua` can start a
 second copy of the same server. Set `disabled: true` to exclude a server.
 
 Use an absolute path for a binary outside `PATH`, or `npx --no-install` for
-an npm package already installed in the project. This example also adds
-[Marksman](https://github.com/artempyanykh/marksman) for Markdown:
+an npm package already installed in the project:
 
 ```json
 {
@@ -189,19 +188,62 @@ an npm package already installed in the project. This example also adds
     "typescript": {
       "command": ["npx", "--no-install", "typescript-language-server", "--stdio"]
     },
-    "eslint": { "disabled": true },
-    "marksman": {
-      "command": ["marksman", "server"],
-      "extensions": [".md", ".markdown"]
-    }
+    "eslint": { "disabled": true }
   }
 }
 ```
 
 A custom ID needs `command` and `extensions` (for example, `[".myext"]`).
 An empty `extensions: []` matches every file. Custom servers run from the
-project directory. Use `env` for string environment variables and
+project directory by default. Use `env` for string environment variables and
 `initialization` for server-specific settings.
+
+</details>
+
+<details>
+<summary>Per-server project roots and language IDs</summary>
+
+Put `markers` and `languageIds` in `plugins[].options.lsp`. These are plugin
+options. OpenCode drops unknown fields when it normalizes the top-level `lsp`
+setting. You can keep your existing `lsp` entries and override them by ID here.
+
+This example starts [Marksman](https://github.com/artempyanykh/marksman) in
+the nearest directory containing `.marksman.toml`. The JSON server opens
+`.code-workspace` files and `settings.json` as JSON with comments.
+
+```json
+{
+  "plugins": [
+    {
+      "package": "opencode-lsp-reborn@latest",
+      "options": {
+        "lsp": {
+          "marksman": {
+            "command": ["marksman", "server"],
+            "extensions": [".md", ".markdown"],
+            "markers": [".marksman.toml"]
+          },
+          "json": {
+            "command": ["vscode-json-language-server", "--stdio"],
+            "extensions": [".json", ".jsonc", ".code-workspace"],
+            "languageIds": { ".code-workspace": "jsonc", "settings.json": "jsonc" }
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+`markers` applies only to servers that already match the file and project.
+The plugin searches from the file's directory up to the project root for any
+listed name, preserving case. A match takes precedence over preset markers.
+An empty list or no match keeps the server's automatic root.
+
+`languageIds` sets the `languageId` sent on `textDocument/didOpen`. The plugin
+checks the file name first, then the dotted extension, then its built-in
+mapping. Keys ignore case and surrounding spaces. Values keep their case.
+Only `extensions` controls which file names and extensions the server handles.
 
 </details>
 
