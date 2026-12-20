@@ -1,6 +1,6 @@
 {
   "name": "opencode-lsp-reborn",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "LSP support for OpenCode V2: navigation tools (lsp.*) and diagnostics appended to file edits.",

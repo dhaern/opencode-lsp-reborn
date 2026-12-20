@@ -124,7 +124,7 @@ async function javaRoot(file: string, project: string) {
   return module;
 }
 
-export async function serverRoot(id: string, file: string, project: string): Promise<string | undefined> {
+async function automaticRoot(id: string, file: string, project: string): Promise<string | undefined> {
   const markers = BUILTIN_SERVERS[id]?.markers;
   if (!markers) return project;
   if (id === "typescript" && await nearest(file, project, DENO)) return;
@@ -134,4 +134,10 @@ export async function serverRoot(id: string, file: string, project: string): Pro
   if (id === "deno") return found;
   if (id === "rust" && found) return cargoWorkspace(found, project);
   return found ?? project;
+}
+
+export async function serverRoot(id: string, file: string, project: string, markers?: string[]) {
+  const root = await automaticRoot(id, file, project);
+  if (!root || !markers?.length) return root;
+  return await nearest(file, project, markers) ?? root;
 }

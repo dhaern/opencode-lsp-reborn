@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { languageIdFor, serverRoot } from "../src/catalog.ts";
 import { extensionKey } from "../src/paths.js";
@@ -52,14 +52,14 @@ describe("catalog", () => {
       "deno.json": "{}",
       "src/app.ts": "",
     });
-    const found = await serverRoot("typescript", join(root, "src/app.ts"), root);
+    const found = await serverRoot("typescript", join(root, "src/app.ts"), root, ["package-lock.json"]);
     cleanup();
     expect(found).toBeUndefined();
   });
 
   test("requires a marker for Deno", async () => {
     const root = project({ "src/app.ts": "" });
-    const without = await serverRoot("deno", join(root, "src/app.ts"), root);
+    const without = await serverRoot("deno", join(root, "src/app.ts"), root, ["src"]);
     cleanup();
     expect(without).toBeUndefined();
 
@@ -69,13 +69,18 @@ describe("catalog", () => {
     expect(withMarker).toBe(deno);
   });
 
-  test("selects the nearest Python project", async () => {
+  test("prefers explicit markers over a closer preset and falls back to the nearest Python project", async () => {
     const root = project({
+      "Pipfile.local": "",
       "pyproject.toml": "",
       "sub/pyproject.toml": "",
       "sub/app.py": "",
     });
-    const found = await serverRoot("pyright", join(root, "sub/app.py"), root);
+    const file = join(root, "sub/app.py");
+    const outside = project({ "Pipfile.local": "" });
+    symlinkSync(join(outside, "Pipfile.local"), join(root, "sub/Pipfile.local"));
+    expect(await serverRoot("pyright", file, root, ["Pipfile.local"])).toBe(root);
+    const found = await serverRoot("pyright", file, root, ["missing"]);
     cleanup();
     expect(found).toBe(join(root, "sub"));
   });
@@ -86,7 +91,9 @@ describe("catalog", () => {
       "crates/a/Cargo.toml": "[package]\nname = \"a\"\n",
       "crates/a/src/lib.rs": "",
     });
-    const found = await serverRoot("rust", join(root, "crates/a/src/lib.rs"), root);
+    const file = join(root, "crates/a/src/lib.rs");
+    const found = await serverRoot("rust", file, root);
+    expect(await serverRoot("rust", file, root, ["Cargo.toml"])).toBe(join(root, "crates/a"));
     cleanup();
     expect(found).toBe(root);
   });
@@ -104,7 +111,7 @@ describe("catalog", () => {
   test("excludes the Prisma built-in under package.json but not custom servers", async () => {
     const root = project({ "app/package.json": "{}", "app/prisma/schema.prisma": "" });
     const file = join(root, "app/prisma/schema.prisma");
-    expect(await serverRoot("prisma", file, root)).toBeUndefined();
+    expect(await serverRoot("prisma", file, root, ["schema.prisma"])).toBeUndefined();
     const found = await serverRoot("custom", file, root);
     cleanup();
     expect(found).toBe(root);

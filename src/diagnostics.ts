@@ -15,7 +15,7 @@ interface Revision {
   next?: Revision & { id: string; uri: string; kind: "store" | "forget"; position: number };
 }
 
-type LiveReport = Published & { position: number };
+type LiveReport = Published & { position: number; source: "push" | "pull" };
 type Item = { uri: string; report: Published; position: number };
 
 // Restore displaced entries in linear time, one byte of the insertion position per pass.
@@ -83,7 +83,7 @@ export class DiagnosticsHub {
     return event;
   }
 
-  store(id: string, uri: string, diagnostics: Diagnostic[], version?: number, settled = false) {
+  store(id: string, uri: string, diagnostics: Diagnostic[], version?: number, source: LiveReport["source"] = "push") {
     const current = this.#versions.current(uri);
     if (this.#versions.isDeleted(uri)) return;
     if (current !== undefined && version !== undefined && version !== current) return;
@@ -91,9 +91,15 @@ export class DiagnosticsHub {
     const previous = reports.get(uri)?.version;
     if (version !== undefined && previous !== undefined && version < previous) return;
     const { number: revision, position } = this.#record("store", id, uri);
-    reports.set(uri, { diagnostics, at: Date.now(), revision, position, version: current ?? version, settled });
+    reports.set(uri, {
+      diagnostics, at: Date.now(), revision, position, version: current ?? version, source, settled: source === "pull",
+    });
     this.#published.set(id, reports);
     for (const notify of this.#waits.get(id)?.byUri.get(uri) ?? []) notify();
+  }
+
+  hasPush(id: string, uri: string, version: number, since: number) {
+    return this.#published.get(id)?.get(uri)?.source === "push" && !!this.snapshot(id, uri, version, since);
   }
 
   snapshot(id: string, uri: string, version: number, since: number, settledOnly = false) {
@@ -112,14 +118,14 @@ export class DiagnosticsHub {
         ? report.diagnostics : []);
   }
 
-  forget(uri: string) {
-    for (const [id, reports] of this.#published) {
-      if (!reports.delete(uri)) continue;
+  forget(uri: string, server?: string) {
+    for (const id of server === undefined ? this.#published.keys() : [server]) {
+      if (!this.#published.get(id)?.delete(uri)) continue;
       this.#record("forget", id, uri);
       this.activity(id);
     }
-    for (const waits of this.#waits.values()) {
-      for (const notify of waits.byUri.get(uri) ?? []) notify(true);
+    for (const id of server === undefined ? this.#waits.keys() : [server]) {
+      for (const notify of this.#waits.get(id)?.byUri.get(uri) ?? []) notify(true);
     }
   }
 

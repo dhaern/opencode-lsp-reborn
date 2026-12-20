@@ -9,6 +9,8 @@ export interface ServerConfig {
   readonly command: string[];
   /** Lowercased dotted extensions (`.ts`) or exact lowercased file names (`dockerfile`). */
   readonly extensions: string[];
+  readonly markers?: string[];
+  readonly languageIds?: Record<string, string>;
   readonly env: Record<string, string>;
   readonly initialization?: Record<string, unknown>;
 }
@@ -256,6 +258,11 @@ function mergeLsp(previous: unknown, next: unknown): unknown {
     overrides["php intelephense"] ??= overrides.php;
     delete overrides.php;
   }
+  for (const [id, entry] of Object.entries(overrides)) {
+    if (!isRecord(entry) || !isRecord(entry.languageIds)) continue;
+    const ids = Object.entries(entry.languageIds).map(([key, value]) => [key.trim().toLowerCase(), value]);
+    overrides[id] = { ...entry, languageIds: Object.fromEntries(ids) };
+  }
   return isRecord(previous) ? mergeDeep(previous, overrides) : overrides;
 }
 
@@ -315,11 +322,23 @@ function resolveServers(
       id,
       command,
       extensions: [...new Set<string>(values.map((value) => value.trim().toLowerCase()))],
+      markers: Array.isArray(entry.markers)
+        ? entry.markers.filter((marker) => typeof marker === "string" && marker.trim()) : undefined,
+      languageIds: languageIds(entry.languageIds),
       env: stringRecord(entry.env),
       initialization: initializationFor(id, entry.initialization),
     });
   }
   return servers;
+}
+
+function languageIds(value: unknown): Record<string, string> | undefined {
+  if (!isRecord(value)) return;
+  const ids: Record<string, string> = Object.create(null);
+  for (const [key, id] of Object.entries(value)) {
+    if (key && typeof id === "string" && id.trim()) ids[key] = id;
+  }
+  return ids;
 }
 
 function initializationFor(
