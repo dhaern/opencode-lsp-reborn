@@ -79,14 +79,14 @@ installing a server.
 <details>
 <summary>Install from the standalone ZIP or source instead</summary>
 
-**ZIP:** Extract [opencode-lsp-reborn-0.2.0.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.2.0/opencode-lsp-reborn-0.2.0.zip)
+**ZIP:** Extract [opencode-lsp-reborn-0.2.1.zip](https://github.com/dhaern/opencode-lsp-reborn/releases/download/v0.2.1/opencode-lsp-reborn-0.2.1.zip)
 into a fresh directory. It contains the compiled plugin and Zod. No npm or
 build step is needed. GitHub's **Source code** archives aren't the bundle.
 
 **Source:** Clone the repository and install Zod:
 
 ```bash
-git clone --branch v0.2.0 https://github.com/dhaern/opencode-lsp-reborn.git
+git clone --branch v0.2.1 https://github.com/dhaern/opencode-lsp-reborn.git
 cd opencode-lsp-reborn
 npm ci --omit=dev --ignore-scripts
 ```
