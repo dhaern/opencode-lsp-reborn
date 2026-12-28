@@ -1,10 +1,15 @@
 {
   "name": "opencode-lsp-reborn",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "description": "LSP support for OpenCode V2: navigation tools (lsp.*) and diagnostics appended to file edits.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dhaern/opencode-lsp-reborn.git"
+  },
+  "homepage": "https://github.com/dhaern/opencode-lsp-reborn#readme",
   "exports": {
     ".": {
       "import": "./index.ts"
@@ -15,6 +20,7 @@
   },
   "scripts": {
     "build": "bun build ./index.ts --target node --format esm --outfile ./dist/index.mjs && bun build ./src/tui.ts --target node --format esm --external @opentui/core --external solid-js --outfile ./dist/tui.mjs",
+    "package": "bun run build && node scripts/package.mjs",
     "typecheck": "tsc --noEmit",
     "test": "bun test test"
   },
